@@ -32,7 +32,7 @@ public class App {
     	
     	Thread[] hilos = new Thread[numero];
     	for (int i = 0; i < hilos.length; i++) {
-            Taquilla taquillaNueva = new Taquilla();
+            Taquilla taquillaNueva = new Taquilla(i + 1);
             hilos[i] = new Thread(taquillaNueva);
             hilosEjecutandose.put(hilos[i], taquillaNueva);
         }
@@ -40,6 +40,14 @@ public class App {
     	for (int i = 0; i < hilos.length; i++) {
             hilos[i].start();
         }
+    	System.out.println(hilos.length + " taquillas abiertas.");
+    	
+    	do {
+    		
+    		System.out.println(" taquillas abiertas.");
+    		
+    	} while(error);
+    	
         
     	readFromConsole.close();
         
