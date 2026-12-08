@@ -1,11 +1,14 @@
 package org.cuatrovientos.SimulacionTaquilla;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Scanner;
 
 public class App {
     public static void main(String[] args) {
         
     	Scanner readFromConsole = new Scanner(System.in);
+    	Map<Thread, Taquilla> hilosEjecutandose = new HashMap<Thread, Taquilla>();
     	boolean error;
     	String leer;
     	int numero = 0;
@@ -26,7 +29,19 @@ public class App {
     		}
     		
     	} while(error);
+    	
+    	Thread[] hilos = new Thread[numero];
+    	for (int i = 0; i < hilos.length; i++) {
+            Taquilla taquillaNueva = new Taquilla();
+            hilos[i] = new Thread(taquillaNueva);
+            hilosEjecutandose.put(hilos[i], taquillaNueva);
+        }
+    	
+    	for (int i = 0; i < hilos.length; i++) {
+            hilos[i].start();
+        }
         
+    	readFromConsole.close();
         
     }
 }
