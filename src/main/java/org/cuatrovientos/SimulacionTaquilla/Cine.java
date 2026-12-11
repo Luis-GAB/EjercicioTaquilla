@@ -34,8 +34,9 @@ public class Cine {
     	} while(error);
     	
     	Thread[] hilos = new Thread[numero];
+    	ColaTaquilla colaClientes = new ColaTaquilla();
     	for (int i = 0; i < hilos.length; i++) {
-            Taquilla taquillaNueva = new Taquilla(i + 1);
+            Taquilla taquillaNueva = new Taquilla(i + 1, colaClientes);
             hilos[i] = new Thread(taquillaNueva);
             hilosEjecutandose.put(hilos[i], taquillaNueva);
         }
@@ -44,6 +45,9 @@ public class Cine {
             hilos[i].start();
         }
     	System.out.println(hilos.length + " taquillas abiertas.");
+    	
+    	Thread llegadaClientes = new Thread(colaClientes);
+    	llegadaClientes.start();
     	
     	for (Thread t : hilos) {
             try {

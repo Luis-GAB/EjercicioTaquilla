@@ -5,9 +5,11 @@ import java.util.Random;
 public class Taquilla implements Runnable {
 
 	private int numTaquilla;
+	private ColaTaquilla colaClientes;
 	
-	public Taquilla(int numTaquilla) {
+	public Taquilla(int numTaquilla, ColaTaquilla colaClientes) {
 		this.setNumTaquilla(numTaquilla);
+		this.colaClientes = colaClientes;
 	}
 	
 	@Override
@@ -16,21 +18,30 @@ public class Taquilla implements Runnable {
 		
 		Random randomNum = new Random();
 		
-		while (Cine.venderAsiento()) {
+		try {
 
+            Integer cliente;
             int tiempoVenta = randomNum.nextInt(20000, 30001);
 
-            try {
+            while ((cliente = colaClientes.recuperarSiguienteCliente()) != null) {
+
             	//Tarda entre 20-30 segundos
-                Thread.sleep(tiempoVenta);
-                System.out.println("La taquilla nº" + this.numTaquilla + " ha vendido una entrada.");
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return;
+            	Thread.sleep(tiempoVenta);
+                if (Cine.venderAsiento()) {
+                    System.out.println("La taquilla nº" + this.numTaquilla + " ha vendido una entrada.");
+
+                } else {
+                    System.out.println("Taquilla " + numTaquilla + ": Cine completo. Cliente rechazado: " + cliente);
+                }
+                
             }
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
+
 		System.out.println("Ya no quedan entradas.");
-	}
+    }
 
 	public int getNumTaquilla() {
 		return numTaquilla;
