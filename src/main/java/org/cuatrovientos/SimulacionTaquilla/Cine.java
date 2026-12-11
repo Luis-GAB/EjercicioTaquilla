@@ -4,7 +4,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
 
-public class App {
+public class Cine {
+	
+	private static int asientosDisp = 200;
+	
     public static void main(String[] args) {
         
     	Scanner readFromConsole = new Scanner(System.in);
@@ -51,5 +54,14 @@ public class App {
         
     	readFromConsole.close();
         
+    }
+    
+    
+    public static synchronized boolean venderAsiento() {
+        if (asientosDisp > 0) {
+        	asientosDisp--;
+            return true;
+        }
+        return false;
     }
 }
