@@ -45,11 +45,14 @@ public class Cine {
         }
     	System.out.println(hilos.length + " taquillas abiertas.");
     	
-    	do {
-    		
-    		System.out.println(" taquillas abiertas.");
-    		
-    	} while(error);
+    	for (Thread t : hilos) {
+            try {
+                t.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
     	
         
     	readFromConsole.close();
