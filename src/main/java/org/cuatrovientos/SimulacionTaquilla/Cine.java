@@ -34,7 +34,7 @@ public class Cine {
     	} while(error);
     	
     	Thread[] hilos = new Thread[numero];
-    	ColaTaquilla colaClientes = new ColaTaquilla();
+    	ColaTaquilla colaClientes = new ColaTaquilla(numero);
     	for (int i = 0; i < hilos.length; i++) {
             Taquilla taquillaNueva = new Taquilla(i + 1, colaClientes);
             hilos[i] = new Thread(taquillaNueva);
@@ -49,6 +49,30 @@ public class Cine {
     	Thread llegadaClientes = new Thread(colaClientes);
     	llegadaClientes.start();
     	
+    	// Esperar 30 minutos
+    	try {
+			Thread.sleep(1800000);
+		} catch (InterruptedException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+
+    	// Cancelar toda la simulación
+    	colaClientes.cancelarSimulacion();
+    	llegadaClientes.interrupt();
+
+    	for (Thread hilo : hilos) {
+    	    hilo.interrupt();
+    	}
+
+    	// Esperar a que terminen
+    	try {
+			llegadaClientes.join();
+		} catch (InterruptedException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+    	
     	for (Thread t : hilos) {
             try {
                 t.join();
@@ -58,7 +82,8 @@ public class Cine {
             }
         }
     	
-        
+    	System.out.println("Empieza la peli. Taquillas Cerradas.");
+    	System.out.println(colaClientes.clientesAtendidos());
     	readFromConsole.close();
         
     }

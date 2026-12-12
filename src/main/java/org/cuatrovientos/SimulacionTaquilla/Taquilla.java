@@ -21,12 +21,18 @@ public class Taquilla implements Runnable {
 		try {
 
             Integer cliente;
-            int tiempoVenta = randomNum.nextInt(20000, 30001);
 
-            while ((cliente = colaClientes.recuperarSiguienteCliente()) != null) {
+            while (colaClientes.isSimulacionActiva()
+                    && (cliente = colaClientes.recuperarSiguienteCliente()) != null) {
 
             	//Tarda entre 20-30 segundos
+            	int tiempoVenta = randomNum.nextInt(20000, 30001);
             	Thread.sleep(tiempoVenta);
+            	
+            	if (!colaClientes.isSimulacionActiva()) {
+                    break;
+                }
+            	
                 if (Cine.venderAsiento()) {
                     System.out.println("La taquilla nº" + this.numTaquilla + " ha vendido una entrada.");
 

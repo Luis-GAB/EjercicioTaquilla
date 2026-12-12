@@ -13,10 +13,13 @@ public class ColaTaquilla implements Runnable {
 
     private Semaphore semaforoCola = new Semaphore(1);
     private Semaphore clientesDisponibles = new Semaphore(0);
+    private int numTaquillas;
+    private volatile boolean simulacionActiva = true;
 
     private boolean cerrada = false;
 
-    public ColaTaquilla() {
+    public ColaTaquilla(int numTaquillas) {
+    	this.numTaquillas = numTaquillas;
         clientesRecibidos = new ArrayList<>();
         clientesCola = new ArrayList<>();
         clientesAtendidos = new ArrayList<>();
@@ -29,7 +32,7 @@ public class ColaTaquilla implements Runnable {
 		Random randomNum = new Random();
 
         try {
-            for (int min = 0; min < 29; min++) {
+            for (int min = 0; min < 31; min++) {
 
                 int cantidad = randomNum.nextInt(10, 14);
 
@@ -38,7 +41,7 @@ public class ColaTaquilla implements Runnable {
                     numeroCliente++;
                 }
 
-                if (min < 28) {
+                if (min < 30) {
                     Thread.sleep(60_000);
                 }
             }
@@ -47,7 +50,9 @@ public class ColaTaquilla implements Runnable {
             Thread.currentThread().interrupt();
 
         } finally {
-            cerrar(2); // Número de taquillas
+        	cancelarSimulacion();
+        	//cerrar(numTaquillas);
+            System.out.println("Han terminado los 30 minutos.");
         }
     }
 
@@ -71,18 +76,22 @@ public class ColaTaquilla implements Runnable {
 
         clientesDisponibles.acquire();
         semaforoCola.acquire();
+
         try {
+            if (!simulacionActiva) {
+                return null;
+            }
+
             if (clientesCola.isEmpty()) {
                 return null;
             }
 
             Integer cliente = clientesCola.remove(0);
             clientesAtendidos.add(cliente);
-
             return cliente;
 
         } finally {
-        	semaforoCola.release();
+            semaforoCola.release();
         }
     }
 
@@ -104,6 +113,19 @@ public class ColaTaquilla implements Runnable {
         return "Recibidos: " + clientesRecibidos.size()
                 + " | En cola: " + clientesCola.size()
                 + " | Atendidos: " + clientesAtendidos.size();
+    }
+    
+    public String clientesAtendidos() {
+    	return "Han entrado a ver la peli " + clientesAtendidos.size() + " personas.";
+    }
+    
+    public boolean isSimulacionActiva() {
+        return simulacionActiva;
+    }
+
+    public void cancelarSimulacion() {
+        simulacionActiva = false;
+        cerrar(numTaquillas);
     }
 
 }
