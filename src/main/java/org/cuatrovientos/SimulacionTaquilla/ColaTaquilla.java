@@ -32,7 +32,8 @@ public class ColaTaquilla implements Runnable {
 		Random randomNum = new Random();
 
         try {
-            for (int min = 0; min < 31; min++) {
+        	//Cambiar a 31, puse 10 de prueba
+            for (int min = 0; min < 10; min++) {
 
                 int cantidad = randomNum.nextInt(10, 14);
 
@@ -41,7 +42,8 @@ public class ColaTaquilla implements Runnable {
                     numeroCliente++;
                 }
 
-                if (min < 30) {
+                //Cambiar a 30
+                if (min < 9) {
                     Thread.sleep(60_000);
                 }
             }

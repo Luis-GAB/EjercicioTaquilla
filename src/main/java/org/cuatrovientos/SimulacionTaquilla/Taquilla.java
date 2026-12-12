@@ -5,6 +5,8 @@ import java.util.Random;
 public class Taquilla implements Runnable {
 
 	private int numTaquilla;
+	private long tiempoTotalVentas = 0;
+	private int numVentas = 0;
 	private ColaTaquilla colaClientes;
 	
 	public Taquilla(int numTaquilla, ColaTaquilla colaClientes) {
@@ -28,6 +30,7 @@ public class Taquilla implements Runnable {
             	//Tarda entre 20-30 segundos
             	int tiempoVenta = randomNum.nextInt(20000, 30001);
             	Thread.sleep(tiempoVenta);
+            	numVentas++;
             	
             	if (!colaClientes.isSimulacionActiva()) {
                     break;
@@ -35,6 +38,7 @@ public class Taquilla implements Runnable {
             	
                 if (Cine.venderAsiento()) {
                     System.out.println("La taquilla nº" + this.numTaquilla + " ha vendido una entrada.");
+                    tiempoTotalVentas += tiempoVenta;
 
                 } else {
                     System.out.println("Taquilla " + numTaquilla + ": Cine completo. Cliente rechazado: " + cliente);
@@ -46,7 +50,7 @@ public class Taquilla implements Runnable {
             Thread.currentThread().interrupt();
         }
 
-		System.out.println("Ya no quedan entradas.");
+		System.out.println("Se cerro la taquilla nº" + numTaquilla);
     }
 
 	public int getNumTaquilla() {
@@ -55,6 +59,14 @@ public class Taquilla implements Runnable {
 
 	public void setNumTaquilla(int numTaquilla) {
 		this.numTaquilla = numTaquilla;
+	}
+	
+	public String getMediaVenta() {
+
+	    if (numVentas == 0) {
+	        return "Taquilla nº" + numTaquilla + " no ha vendido ninguna entrada.";
+	    }
+	    return "Taquilla nº" + numTaquilla + " tiene como tiempo medio de venta " + (tiempoTotalVentas / 1000) / numVentas + " segundos";
 	}
 
 }

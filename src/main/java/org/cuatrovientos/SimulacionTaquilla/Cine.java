@@ -49,9 +49,9 @@ public class Cine {
     	Thread llegadaClientes = new Thread(colaClientes);
     	llegadaClientes.start();
     	
-    	// Esperar 30 minutos
+    	// Esperar 30 minutos, cambiar por 1800000
     	try {
-			Thread.sleep(1800000);
+			Thread.sleep(700000);
 		} catch (InterruptedException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
@@ -84,6 +84,9 @@ public class Cine {
     	
     	System.out.println("Empieza la peli. Taquillas Cerradas.");
     	System.out.println(colaClientes.clientesAtendidos());
+    	for (Taquilla taquilla : hilosEjecutandose.values()) {
+    	    System.out.println(taquilla.getMediaVenta());
+    	}
     	readFromConsole.close();
         
     }
