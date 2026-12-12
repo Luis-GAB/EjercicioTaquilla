@@ -14,15 +14,16 @@ public class Cine {
     	Map<Thread, Taquilla> hilosEjecutandose = new HashMap<Thread, Taquilla>();
     	boolean error;
     	String leer;
-    	int numero = 0;
+    	int numTaquillas = 0;
+    	int numColas = 0;
         
     	do {
     		error = true;
     		System.out.print("¿Cuantas taquillas quieres abrir?: ");
     		try {
     			leer = readFromConsole.nextLine();
-	       		numero = Integer.parseInt(leer);
-	       		if (numero <= 0) {
+	       		numTaquillas = Integer.parseInt(leer);
+	       		if (numTaquillas <= 0) {
 	       			System.out.println("¡Error! El número debe ser mayor a 0");
 	       		} else {
 	       			error = false;
@@ -33,8 +34,26 @@ public class Cine {
     		
     	} while(error);
     	
-    	Thread[] hilos = new Thread[numero];
-    	ColaTaquilla colaClientes = new ColaTaquilla(numero);
+    	do {
+    		error = true;
+    		System.out.print("¿Cuantas colas quieres permitir?: ");
+    		try {
+    			leer = readFromConsole.nextLine();
+	       		numColas = Integer.parseInt(leer);
+	       		if (numColas <= 0) {
+	       			System.out.println("¡Error! El número debe ser mayor a 0");
+	       		} else {
+	       			error = false;
+	       		}
+    		} catch (Exception e) {
+    			System.out.println("Ha habido un error en la ejecución: " + e.getMessage());
+    		}
+    		
+    	} while(error);
+    	
+    	
+    	Thread[] hilos = new Thread[numTaquillas];
+    	ColaTaquilla colaClientes = new ColaTaquilla(numTaquillas, numColas);
     	for (int i = 0; i < hilos.length; i++) {
             Taquilla taquillaNueva = new Taquilla(i + 1, colaClientes);
             hilos[i] = new Thread(taquillaNueva);
@@ -59,19 +78,25 @@ public class Cine {
 
     	// Cancelar toda la simulación
     	colaClientes.cancelarSimulacion();
-    	llegadaClientes.interrupt();
-
-    	for (Thread hilo : hilos) {
-    	    hilo.interrupt();
-    	}
-
-    	// Esperar a que terminen
+    	//llegadaClientes.interrupt();
     	try {
 			llegadaClientes.join();
 		} catch (InterruptedException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
+
+    	for (Thread hilo : hilos) {
+    	    hilo.interrupt();
+    	}
+
+    	// Esperar a que terminen
+    	//try {
+		//	llegadaClientes.join();
+		//} catch (InterruptedException e) {
+			// TODO Auto-generated catch block
+		//	e.printStackTrace();
+		//}
     	
     	for (Thread t : hilos) {
             try {

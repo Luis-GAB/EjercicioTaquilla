@@ -7,22 +7,34 @@ import java.util.concurrent.Semaphore;
 
 public class ColaTaquilla implements Runnable {
 	
+	private static final int MAX_CLIENTES_POR_COLA = 10;
+	
 	private List<Integer> clientesRecibidos;
-    private List<Integer> clientesCola;
+    private List<List<Integer>> clientesCola;
     private List<Integer> clientesAtendidos;
 
     private Semaphore semaforoCola = new Semaphore(1);
-    private Semaphore clientesDisponibles = new Semaphore(0);
+    private Semaphore clientesDisp = new Semaphore(0);
+    private Semaphore espaciosDisp = new Semaphore(10);
     private int numTaquillas;
+    private int numColas;
+    private int siguienteCola = 0;
     private volatile boolean simulacionActiva = true;
 
     private boolean cerrada = false;
 
-    public ColaTaquilla(int numTaquillas) {
+    public ColaTaquilla(int numTaquillas, int numColas) {
     	this.numTaquillas = numTaquillas;
+    	this.numColas = numColas;
         clientesRecibidos = new ArrayList<>();
         clientesCola = new ArrayList<>();
         clientesAtendidos = new ArrayList<>();
+        
+        //Creamos las colas
+        for (int i = 0; i < numColas; i++) {
+        	clientesCola.add(new ArrayList<>());
+        }
+        espaciosDisp = new Semaphore(numColas * MAX_CLIENTES_POR_COLA);
     }
     
     @Override
@@ -37,13 +49,13 @@ public class ColaTaquilla implements Runnable {
 
                 int cantidad = randomNum.nextInt(10, 14);
 
-                for (int i = 0; i < cantidad; i++) {
+                for (int i = 0; i < cantidad && simulacionActiva; i++) {
                     agregarCliente(numeroCliente);
                     numeroCliente++;
                 }
 
                 //Cambiar a 30
-                if (min < 9) {
+                if (min < 9  && simulacionActiva) {
                     Thread.sleep(60_000);
                 }
             }
@@ -60,36 +72,85 @@ public class ColaTaquilla implements Runnable {
 
     public void agregarCliente(int cliente) throws InterruptedException {
 
-    	semaforoCola.acquire();
-        try {
-            if (cerrada) {
-                return;
-            }
-            clientesRecibidos.add(cliente);
-            clientesCola.add(cliente);
+    	espaciosDisp.acquire();
+    	boolean agregado = false;
+    	
+    	try {
+    		semaforoCola.acquire();
+    		
+    		try {
+                if (!simulacionActiva) {
+                	espaciosDisp.release();
+                    return;
+                }
+                
+                // Buscar una cola con espacio, por turnos
+                for (int i = 0; i < numColas; i++) {
 
-        } finally {
-        	semaforoCola.release();
+                    int indice = (siguienteCola + i) % numColas;
+                    List<Integer> cola = clientesCola.get(indice);
+
+                    if (cola.size() < MAX_CLIENTES_POR_COLA) {
+
+                        cola.add(cliente);
+                        clientesRecibidos.add(cliente);
+                        siguienteCola = (indice + 1) % numColas;
+                        agregado = true;
+                        break;
+                    }
+                }
+
+            } finally {
+            	semaforoCola.release();
+            }
+    		
+    	} finally {
+    		if (!agregado) {
+                espaciosDisp.release();
+            }
+    	}
+    	
+    	if (agregado) {
+            clientesDisp.release();
         }
-        clientesDisponibles.release();
     }
 
     public Integer recuperarSiguienteCliente() throws InterruptedException {
 
-        clientesDisponibles.acquire();
+        clientesDisp.acquire();
         semaforoCola.acquire();
 
         try {
-            if (!simulacionActiva) {
+            
+        	if (!simulacionActiva) {
+                return null;
+            }
+            
+            // Buscar las colas que tienen clientes
+            List<Integer> colasConClientes = new ArrayList<>();
+
+            for (int i = 0; i < numColas; i++) {
+
+                if (!clientesCola.get(i).isEmpty()) {
+                    colasConClientes.add(i);
+                }
+            }
+            
+            if (colasConClientes.isEmpty()) {
                 return null;
             }
 
-            if (clientesCola.isEmpty()) {
-                return null;
-            }
+            // Elegir aleatoriamente una de las colas no vacías
+            Random randomNum = new Random();
+            int posicion = randomNum.nextInt(colasConClientes.size());
+            int indiceCola = colasConClientes.get(posicion);
 
-            Integer cliente = clientesCola.remove(0);
+            // Sacar el primer cliente de esa cola
+            Integer cliente = clientesCola.get(indiceCola).remove(0);
             clientesAtendidos.add(cliente);
+
+            // Liberar un espacio para otro cliente
+            espaciosDisp.release();
             return cliente;
 
         } finally {
@@ -103,18 +164,11 @@ public class ColaTaquilla implements Runnable {
         try {
             if (!cerrada) {
                 cerrada = true;
-                clientesDisponibles.release(numeroTaquillas);
+                clientesDisp.release(numeroTaquillas);
             }
         } finally {
         	semaforoCola.release();
         }
-    }
-
-    @Override
-    public String toString() {
-        return "Recibidos: " + clientesRecibidos.size()
-                + " | En cola: " + clientesCola.size()
-                + " | Atendidos: " + clientesAtendidos.size();
     }
     
     public String clientesAtendidos() {
@@ -125,9 +179,14 @@ public class ColaTaquilla implements Runnable {
         return simulacionActiva;
     }
 
-    public void cancelarSimulacion() {
-        simulacionActiva = false;
-        cerrar(numTaquillas);
+    public synchronized void cancelarSimulacion() {
+    	if (simulacionActiva) {
+            simulacionActiva = false;
+
+            // Despertar a todas las taquillas
+            clientesDisp.release(numTaquillas);
+            espaciosDisp.release();
+        }
     }
 
 }
