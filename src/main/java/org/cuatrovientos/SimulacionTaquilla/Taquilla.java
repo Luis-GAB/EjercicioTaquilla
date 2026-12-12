@@ -9,9 +9,14 @@ public class Taquilla implements Runnable {
 	private int numVentas = 0;
 	private ColaTaquilla colaClientes;
 	
-	public Taquilla(int numTaquilla, ColaTaquilla colaClientes) {
+	private int tiempoVentaMin;
+	private int tiempoVentaMax;
+	
+	public Taquilla(int numTaquilla, ColaTaquilla colaClientes, int tiempoVentaMin, int tiempoVentaMax) {
 		this.setNumTaquilla(numTaquilla);
 		this.colaClientes = colaClientes;
+		this.tiempoVentaMin = tiempoVentaMin * 1000;
+		this.tiempoVentaMax = tiempoVentaMax * 1000;
 	}
 	
 	@Override
@@ -28,7 +33,7 @@ public class Taquilla implements Runnable {
                     && (cliente = colaClientes.recuperarSiguienteCliente()) != null) {
 
             	//Tarda entre 20-30 segundos
-            	int tiempoVenta = randomNum.nextInt(20000, 30001);
+            	int tiempoVenta = randomNum.nextInt(tiempoVentaMin, tiempoVentaMax + 1);
             	Thread.sleep(tiempoVenta);
             	numVentas++;
             	
@@ -39,6 +44,11 @@ public class Taquilla implements Runnable {
                 if (Cine.venderAsiento()) {
                     System.out.println("La taquilla nº" + this.numTaquilla + " ha vendido una entrada.");
                     tiempoTotalVentas += tiempoVenta;
+                    
+                    if (Cine.getAsientosDisponibles() == 0) {
+                        System.out.println("¡Se han vendido todos los asientos!");
+                        colaClientes.cancelarSimulacion();
+                    }
 
                 } else {
                     System.out.println("Taquilla " + numTaquilla + ": Cine completo. Cliente rechazado: " + cliente);

@@ -7,8 +7,6 @@ import java.util.concurrent.Semaphore;
 
 public class ColaTaquilla implements Runnable {
 	
-	private static final int MAX_CLIENTES_POR_COLA = 10;
-	
 	private List<Integer> clientesRecibidos;
     private List<List<Integer>> clientesCola;
     private List<Integer> clientesAtendidos;
@@ -19,22 +17,46 @@ public class ColaTaquilla implements Runnable {
     private int numTaquillas;
     private int numColas;
     private int siguienteCola = 0;
+    private int tasaMin = 0;
+    private int tasaMax = 0;
+    private int persCola = 0;
     private volatile boolean simulacionActiva = true;
 
     private boolean cerrada = false;
 
-    public ColaTaquilla(int numTaquillas, int numColas) {
+    public ColaTaquilla(int numTaquillas, int numColas, String tasaClientes, int persCola) {
     	this.numTaquillas = numTaquillas;
     	this.numColas = numColas;
+    	this.persCola = persCola;
         clientesRecibidos = new ArrayList<>();
         clientesCola = new ArrayList<>();
         clientesAtendidos = new ArrayList<>();
+        
+        //Tasa
+        switch (tasaClientes) {
+            case "baja":
+            	this.tasaMin = 20;
+            	this.tasaMax = 26;
+            	break;
+            case "media":
+            	this.tasaMin = 10;
+            	this.tasaMax = 16;
+            	break;
+            case "alta":
+            	this.tasaMin = 5;
+            	this.tasaMax = 11;
+            	break;
+            default:
+            	this.tasaMin = 10;
+            	this.tasaMax = 16;
+            	break;
+        }
         
         //Creamos las colas
         for (int i = 0; i < numColas; i++) {
         	clientesCola.add(new ArrayList<>());
         }
-        espaciosDisp = new Semaphore(numColas * MAX_CLIENTES_POR_COLA);
+        espaciosDisp = new Semaphore(numColas * persCola);
     }
     
     @Override
@@ -44,18 +66,17 @@ public class ColaTaquilla implements Runnable {
 		Random randomNum = new Random();
 
         try {
-        	//Cambiar a 31, puse 10 de prueba
-            for (int min = 0; min < 10; min++) {
+        	//Esperar 30 min
+            for (int min = 0; min < 31; min++) {
 
-                int cantidad = randomNum.nextInt(10, 14);
+                int cantidad = randomNum.nextInt(tasaMin, tasaMax);
 
                 for (int i = 0; i < cantidad && simulacionActiva; i++) {
                     agregarCliente(numeroCliente);
                     numeroCliente++;
                 }
 
-                //Cambiar a 30
-                if (min < 9  && simulacionActiva) {
+                if (min < 30 && simulacionActiva) {
                     Thread.sleep(60_000);
                 }
             }
@@ -90,7 +111,7 @@ public class ColaTaquilla implements Runnable {
                     int indice = (siguienteCola + i) % numColas;
                     List<Integer> cola = clientesCola.get(indice);
 
-                    if (cola.size() < MAX_CLIENTES_POR_COLA) {
+                    if (cola.size() < persCola) {
 
                         cola.add(cliente);
                         clientesRecibidos.add(cliente);
